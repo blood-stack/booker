@@ -2,7 +2,7 @@
 
 Use this plan to verify the platform, freeze the protocol and deliver a local calendar across terminal and web. Start with the gate ledger. Only the coordinator can open a wave.
 
-**Status — Day 0 local bootstrap verified. Feature waves closed.** No database, account system or deployment exists. The eight original work areas below are split into smaller ownership slices. Estimates are unverified. The work table is a dependency map until every gate passes. Do not issue feature assignments before then.
+**Status — Day 0 local bootstrap verified. Feature waves closed.** An isolated preview exists. No database, account system or production service exists. The eight original work areas below are split into smaller ownership slices. Estimates are unverified. The work table is a dependency map until every gate passes. Do not issue feature assignments before then.
 
 ## Day 0 work log
 
@@ -22,13 +22,13 @@ Started from clean main at 646127d. The coordinator retains gate decisions, shar
 ### Review and remaining gates
 
 - **G1 passed locally.** [Linux evidence](../docs/architecture.md) covers the pinned compiler, frozen packages, nine core tests, raised minimum rejection, compiled OpenSSL shim and terminal restoration. The compiled Blood probes rejected untrusted TLS, redirects, slow and oversized responses. Authenticated recovery survived a pre-rename kill and rejected damaged data and symlinks.
-- **G2 blocked.** [Public routes and CSS](../docs/vercel-subpath.md) were rechecked. The production host still returns 404 for Booker. No approved preview origin or host change exists.
-- **G3 partial.** The secret-free web build and no-store 503 checks passed. Pricing was reviewed. Isolated databases, remote variable checks and OAuth setup require separate approval.
+- **G2 blocked.** [Public routes and CSS](../docs/vercel-subpath.md) were rechecked. The production host still returns 404 for Booker. An isolated Vercel preview of b7cbed4 passed health, redirect and chunk checks. Host forwarding remains unverified.
+- **G3 partial.** The secret-free web build and no-store 503 checks passed. Pricing was reviewed. Free preview Neon and GitHub OAuth setup are authorized. Neon requires human Marketplace terms acceptance and GitHub requires browser sign-in. No production setup is authorized.
 - **G4 local evidence.** [Fixed vectors](../docs/crypto-and-pairing.md) reproduce across Blood, Node, Chrome and mobile-emulated WebKit. Verify production integration and HTTPS mobile behavior before opening sync. No feature work is authorized by this log.
 
 The bootstrap milestone `feat(booker): verify local calendar platform and encryption gates` covers 24 Blood tests, 20 Vitest tests and six Playwright checks. Workspace lint, web lint, both builds and the native probes passed.
 
-Read [the smoke checks](../docs/smoke-tests.md) for reproduction and the [sync contract](../docs/sync-protocol.md) for conflict handling. If a check regresses, keep the affected gate closed. Do not use real data. Further work needs an approved isolated preview, credential setup and mobile HTTPS verification.
+Read [the smoke checks](../docs/smoke-tests.md) for reproduction and the [sync contract](../docs/sync-protocol.md) for conflict handling. If a check regresses, keep the affected gate closed. Do not use real data. Next steps are preview credential setup, host routing verification and mobile HTTPS checks. See [preview results](../docs/vercel-subpath.md#isolated-preview-2026-12-28). No feature workers started.
 
 ## Evidence and Day 0
 
