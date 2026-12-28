@@ -1,0 +1,9 @@
+Read plans/booker.md, including the safety rules, contracts, launch row and acceptance test for {{card}}. Work only on {{card}}. Use the pinned worker model in that row. If the branch, model, approved phase, prerequisites or files differ, report blocked before editing.
+
+1. Run git status --short and check the branch. Preserve prior edits. Read the named source, fixtures, check runner and gate evidence. Report missing inputs. Never invent a Blood API, deployment, crypto result or test count.
+2. Write the defining test first. Run the row's check. Record the expected behavioral failure, exit code and shortest useful diagnostic. A missing tool or broken harness is a blocker. For a documentation check, demonstrate the absent or broken link first.
+3. Implement the smallest change inside the file list. No shared edits, unrelated cleanup, hand-edited dependencies, package installs outside the project, external messages, real user data, provisioning or publishing. Use local mocks or the assigned isolated test DB. Stop on a security uncertainty or after three failed attempts at one step.
+4. Run the same check again. Inspect the full output and diff. Check malformed inputs, recovery, logs and secret handling. Redact credentials and private paths before reporting. Keep screenshots of synthetic fixtures outside Git unless explicitly owned.
+5. On success stage explicit owned paths only, inspect the staged diff, commit with the row's subject and check status. Never push, stash, merge, amend, reset or edit the shared plan. The coordinator integrates the change and its evidence together.
+
+Return done or blocked, card, branch, commit, files with added/deleted lines, RED and GREEN commands with exit codes and results, privacy evidence, unverified risks and only blocking questions. Never claim done from a build alone.
