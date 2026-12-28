@@ -1,0 +1,69 @@
+namespace booker
+
+/// Only the loopback test relay and synthetic curl config are supported.
+fn probe_https(port_text: str, trust: str) -> u8 needs { std.sys.Process } fails { std.sys.IoError } {
+    let port = std.num.parse_u16(port_text) ?? 0u16
+    if port == 0 || (trust != "system" && trust != "pinned") { return 2u8 }
+    let cmd = std.sys.command("/usr/bin/curl")
+    cmd.env = .Some([])
+    cmd.timeout_ns = 5_000_000_000u64
+    cmd.args = ["-q", "--proto", "=https", "--noproxy", "*", "--max-time", "2",
+        "--max-filesize", "1024", "--max-redirs", "0", "--silent", "--fail",
+        "--write-out", "%{http_code}", "--config", "-"]
+    if trust == "pinned" {
+        std.sys.arg(mut cmd, "--cacert")
+        std.sys.arg(mut cmd, "cert.pem")
+    }
+    std.sys.arg(mut cmd, "https://127.0.0.1:${port}/")
+    let child = std.sys.spawn_stdin(cmd)?
+    let sent_error: Option<std.sys.IoError> = try { child.write_all(b"header = \"Authorization: Bearer synthetic\"\ndata-binary = \"{}\"\n")?; Option.None } catch { e => Option.Some(e) }
+    if sent_error is Option.Some(error) { child.abort(); fail error }
+    let result = child.close()?
+    match result.status {
+        .Code { code: 0 } => if result.stdout == "ok200" { 0u8 } else { 1u8 },
+        .Code { code } => code,
+        _ => 1u8,
+    }
+}
+
+fn authenticated_snapshot(data: [u8], key: [u8], aad: [u8]) -> bool needs { bookernative.Crypto } {
+    if data.len < 28 || data.len > 65564 { return false }
+    let size = data.len - 28
+    let plain = std.bytes.Bytes.zeroed(size)
+    let ok = open_bytes(key, data[0..12], aad, data[12..data.len], mut plain.slice_mut(0, size))
+    plain.zeroize()
+    ok
+}
+
+/// The harness owns a fresh private working directory containing only test vectors.
+fn probe_snapshot(action: str) -> u8 needs { std.sys.Fs, std.sys.Stdio, bookernative.Crypto } fails { std.sys.IoError } {
+    if (std.sys.Fs.stat(".")?.mode & 511u16) != 448u16 { return 1u8 }
+    for name in ["snapshot", "key", "aad", "next", "next-aad"] {
+        let meta = std.sys.Fs.stat(name)?
+        if !(meta.kind is .File) || meta.len > 65564 { return 1u8 }
+    }
+    let key = std.sys.Fs.read("key")?
+    let current = std.sys.Fs.read("snapshot")?
+    let aad = std.sys.Fs.read("aad")?
+    if !authenticated_snapshot(current.view_of(), key.view_of(), aad.view_of()) { return 1u8 }
+    if action == "verify" { return 0u8 }
+    if action != "stage" && action != "commit" { return 2u8 }
+    let replacement = std.sys.Fs.read("next")?
+    let next_aad = std.sys.Fs.read("next-aad")?
+    if !authenticated_snapshot(replacement.view_of(), key.view_of(), next_aad.view_of()) { return 1u8 }
+    let temp = std.sys.AtomicFile.create("snapshot", 384u32)?
+    let wrote_error: Option<std.sys.IoError> = try { temp.write_all(replacement.view_of())?; Option.None } catch { e => Option.Some(e) }
+    if wrote_error is Option.Some(error) { temp.abort(); fail error }
+    if action == "stage" {
+        let (_, fd) = std.sys.AtomicFile.into_parts(move temp)
+        let synced_error: Option<std.sys.IoError> = try { std.sys.Fs.sync(fd, .Stable)?; Option.None } catch { e => Option.Some(e) }
+        std.sys.Fs.close(move fd)?
+        if synced_error is Option.Some(error) { fail error }
+        std.sys.Stdio.eprintln("STAGED")
+        let wait = std.bytes.Bytes.new()
+        let _ = std.sys.Stdio.read_in_max(mut wait, 1)?
+        return 1u8
+    }
+    std.sys.AtomicFile.commit_durable(move temp, .Stable)?
+    0u8
+}

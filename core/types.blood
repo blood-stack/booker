@@ -1,0 +1,21 @@
+namespace bookercore
+
+@derive(Copy)
+pub struct Span {
+    start_utc: i64
+    end_utc: i64
+}
+
+@derive(Copy)
+pub struct Revision {
+    expected_version: u64
+    version: u64
+}
+
+pub fn valid_span(span: Span) -> bool {
+    span.start_utc < span.end_utc
+}
+
+pub fn valid_revision(revision: Revision) -> bool {
+    revision.version > 0 && revision.version - 1 == revision.expected_version
+}

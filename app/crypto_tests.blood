@@ -1,0 +1,187 @@
+namespace booker
+
+@derive(std.Json)
+struct Vector {
+    aad: str
+    nonce: str
+    plaintext: str
+    ciphertext: str
+    tag: str
+}
+
+@derive(std.Json)
+struct PairKeys { kty: str, crv: str, x: str, d: str }
+
+@derive(std.Json)
+struct Vectors {
+    account: str
+    id: str
+    pairing: str
+    passphrase: str
+    vek: str
+    salt: str
+    iterations: u64
+    device: PairKeys
+    browser: PairKeys
+    @std.Json(rename: "pairSalt") pair_salt: str
+    event: std.json.Value
+    vault: Vector
+    live: Vector
+    tombstone: Vector
+    pair: Vector
+}
+
+fn vectors() -> Vectors needs { std.sys.Fs } fails { std.json.Bad, std.Malformed } {
+    let raw = std.sys.Fs.read("fixtures/crypto.json") ?? []
+    std.json.decode<Vectors>(std.text.from_utf8(raw)?)?
+}
+
+fn decode64(s: str) -> Vec<u8> {
+    let data = std.enc.base64_decode_vec(std.bytes.of_str(s).view_of(), .UrlNoPad) ?? []
+    assert std.enc.base64_str(data.view_of(), .UrlNoPad) == s
+    data
+}
+
+test "The native random source fills a vault key." {
+    provide { bookernative.Crypto } {
+        let out = [0u8; 32]
+        assert bookernative.Crypto.random(mut out) == 1
+        assert !std.bytes.eq(out, [0u8; 32])
+    }
+}
+
+fn payload(row: Vector) -> Vec<u8> {
+    let sealed = decode64(row.ciphertext)
+    let tag = decode64(row.tag)
+    assert tag.len() == 16
+    for byte in tag { sealed.push(byte) }
+    sealed
+}
+
+fn verify_vector(row: Vector, sender: [u8], receiver: [u8]) needs { bookernative.Crypto } {
+    let nonce = decode64(row.nonce)
+    let aad = std.bytes.of_str(row.aad)
+    let plain = decode64(row.plaintext)
+    let sealed = payload(row)
+    let out = std.bytes.Bytes.zeroed(sealed.len())
+    assert seal_bytes(sender, nonce.view_of(), aad.view_of(), plain.view_of(), mut out.slice_mut(0, sealed.len()))
+    assert std.bytes.eq(out.view_of(), sealed.view_of())
+    let opened = std.bytes.Bytes.zeroed(plain.len())
+    assert open_bytes(receiver, nonce.view_of(), aad.view_of(), sealed.view_of(), mut opened.slice_mut(0, plain.len()))
+    assert std.bytes.eq(opened.view_of(), plain.view_of())
+}
+
+test "The UTF-8 event seals and opens byte for byte." {
+    provide { std.sys.SystemFs, bookernative.Crypto } {
+        let f = vectors()?
+        let key = decode64(f.vek)
+        verify_vector(f.live, key.view_of(), key.view_of())
+    }
+}
+
+test "An authenticated tombstone has no plaintext." {
+    provide { std.sys.SystemFs, bookernative.Crypto } {
+        let f = vectors()?
+        let key = decode64(f.vek)
+        assert f.tombstone.plaintext.is_empty()
+        verify_vector(f.tombstone, key.view_of(), key.view_of())
+    }
+}
+
+test "PBKDF2 wraps and unwraps the same vault key." {
+    provide { std.sys.SystemFs, bookernative.Crypto } {
+        let f = vectors()?
+        let key = [0u8; 32]
+        assert f.iterations == 600000
+        assert f.vault.plaintext == f.vek
+        assert bookernative.Crypto.pbkdf2(std.bytes.of_str(f.passphrase).view_of(), decode64(f.salt).view_of(), mut key) == 1
+        verify_vector(f.vault, key, key)
+    }
+}
+
+test "Both X25519 peers derive the wrap key from the same context." {
+    provide { std.sys.SystemFs, bookernative.Crypto } {
+        let f = vectors()?
+        let sender = [0u8; 32]
+        let receiver = [0u8; 32]
+        let salt = decode64(f.pair_salt)
+        let info = std.bytes.of_str(f.pair.aad)
+        assert f.pair.plaintext == f.vek
+        assert bookernative.Crypto.pair_key(decode64(f.browser.d).view_of(), decode64(f.device.x).view_of(), salt.view_of(), info.view_of(), mut sender) == 1
+        assert bookernative.Crypto.pair_key(decode64(f.device.d).view_of(), decode64(f.browser.x).view_of(), salt.view_of(), info.view_of(), mut receiver) == 1
+        verify_vector(f.pair, sender, receiver)
+    }
+}
+
+fn reject_open(row: Vector, key: [u8], nonce: [u8], aad: str, sealed: [u8]) needs { bookernative.Crypto } {
+    let len = decode64(row.plaintext).len()
+    let out = std.bytes.Bytes.zeroed(len)
+    assert !open_bytes(key, nonce, std.bytes.of_str(aad).view_of(), sealed, mut out.slice_mut(0, len))
+    assert std.bytes.eq(out.view_of(), std.bytes.Bytes.zeroed(len).view_of())
+}
+
+test "A wrong passphrase cannot release the vault key." {
+    provide { std.sys.SystemFs, bookernative.Crypto } {
+        let f = vectors()?
+        let key = [0u8; 32]
+        assert bookernative.Crypto.pbkdf2(b"wrong", decode64(f.salt).view_of(), mut key) == 1
+        reject_open(f.vault, key, decode64(f.vault.nonce).view_of(), f.vault.aad, payload(f.vault).view_of())
+    }
+}
+
+test "A changed tag releases no event bytes." {
+    provide { std.sys.SystemFs, bookernative.Crypto } {
+        let f = vectors()?
+        let sealed = payload(f.live)
+        let last = sealed.len() - 1
+        sealed[last] = sealed[last] ^ 1u8
+        reject_open(f.live, decode64(f.vek).view_of(), decode64(f.live.nonce).view_of(), f.live.aad, sealed.view_of())
+    }
+}
+
+test "Changing the identity or version invalidates an event." {
+    provide { std.sys.SystemFs, bookernative.Crypto } {
+        let f = vectors()?
+        let nonce = decode64(f.live.nonce)
+        let key = decode64(f.vek)
+        let sealed = payload(f.live)
+        reject_open(f.live, key.view_of(), nonce.view_of(), f.live.aad.replace(f.account, f.id), sealed.view_of())
+        reject_open(f.live, key.view_of(), nonce.view_of(), f.live.aad.replace(",1,", ",2,"), sealed.view_of())
+    }
+}
+
+test "Invalid AES keys and nonces are refused." {
+    provide { std.sys.SystemFs, bookernative.Crypto } {
+        let f = vectors()?
+        let sealed = payload(f.live)
+        reject_open(f.live, b"short", decode64(f.live.nonce).view_of(), f.live.aad, sealed.view_of())
+        reject_open(f.live, decode64(f.vek).view_of(), b"short", f.live.aad, sealed.view_of())
+    }
+}
+
+test "Wrong salt sizes and malformed peers are refused." {
+    provide { bookernative.Crypto } {
+        let out = [0u8; 32]
+        let key = [1u8; 32]
+        assert bookernative.Crypto.pbkdf2(b"test", b"short", mut out) == 0
+        assert bookernative.Crypto.pair_key(key, key, b"short", b"info", mut out) == 0
+        assert bookernative.Crypto.pair_key(key, b"short", key, b"info", mut out) == 0
+        assert bookernative.Crypto.pair_key(key, [0u8; 32], key, b"info", mut out) == 0
+    }
+}
+
+test "GCM accepts exactly 64 KiB and rejects larger inputs and short output buffers." {
+    provide { bookernative.Crypto } {
+        let key = [1u8; 32]
+        let nonce = [2u8; 12]
+        let plain = std.bytes.Bytes.zeroed(65537)
+        let sealed = std.bytes.Bytes.zeroed(65553)
+        let opened = std.bytes.Bytes.zeroed(65536)
+        assert !seal_bytes(key, nonce, b"", plain.view_of(), mut sealed.slice_mut(0, 65553))
+        assert !seal_bytes(key, nonce, b"", plain.view_range(0, 65536), mut sealed.slice_mut(0, 65551))
+        assert seal_bytes(key, nonce, b"", plain.view_range(0, 65536), mut sealed.slice_mut(0, 65552))
+        assert !open_bytes(key, nonce, b"", sealed.view_range(0, 65552), mut opened.slice_mut(0, 65535))
+        assert open_bytes(key, nonce, b"", sealed.view_range(0, 65552), mut opened.slice_mut(0, 65536))
+        assert std.bytes.eq(plain.view_range(0, 65536), opened.view_of())
+    }
+}

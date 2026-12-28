@@ -1,0 +1,9 @@
+namespace bookernative
+
+pub extern service Crypto {
+    fn random(mut out: [u8]) -> i32 = "booker_random"
+    fn pbkdf2(password: [u8], salt: [u8], mut out: [u8]) -> i32 = "booker_pbkdf2"
+    fn seal(key: [u8], nonce: [u8], aad: [u8], plaintext: [u8], mut out: [u8]) -> i32 = "booker_seal"
+    fn open(key: [u8], nonce: [u8], aad: [u8], ciphertext: [u8], mut out: [u8]) -> i32 = "booker_open"
+    fn pair_key(secret: [u8], peer: [u8], salt: [u8], context: [u8], mut out: [u8]) -> i32 = "booker_pair_key"
+}

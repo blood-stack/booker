@@ -1,0 +1,53 @@
+namespace booker
+
+@derive(std.Json, Copy)
+struct ContractSpan { start_utc: i64, end_utc: i64 }
+
+@derive(std.Json, Copy)
+struct CalendarContract { first: ContractSpan, next: ContractSpan }
+
+@derive(std.Json)
+struct PairContract { account: str, device_pubkey: str, interval: u64, expires_in: u64, user_code: str }
+
+@derive(std.Json, std.Eq)
+struct RowContract { account: str, event_id: str, version: u64, deleted: bool }
+
+@derive(std.Json)
+struct SyncContract { interrupted: RowContract, retry: RowContract, tombstone: RowContract, other: RowContract }
+
+fn contract_file(name: str) -> str needs { std.sys.Fs } {
+    let raw = std.sys.Fs.read("fixtures/${name}.json") ?? []
+    std.text.from_utf8(raw) ?? ""
+}
+
+test "Calendar spans share exactly one boundary." {
+    provide { std.sys.SystemFs } {
+        let c = std.json.decode<CalendarContract>(contract_file("calendar"))?
+        assert c.first.start_utc < c.first.end_utc
+        assert c.first.end_utc == c.next.start_utc
+        assert c.next.start_utc < c.next.end_utc
+    }
+}
+
+test "Pairing binds the fixture public key for five minutes." {
+    provide { std.sys.SystemFs } {
+        let p = std.json.decode<PairContract>(contract_file("pairing"))?
+        let f = vectors()?
+        assert p.account == f.account
+        assert p.device_pubkey == f.device.x
+        assert p.interval == 5
+        assert p.expires_in == 300
+    }
+}
+
+test "The interrupted revision repeats unchanged alongside a stale tombstone and second account." {
+    provide { std.sys.SystemFs } {
+        let s = std.json.decode<SyncContract>(contract_file("sync"))?
+        assert s.interrupted == s.retry
+        assert s.tombstone.deleted
+        assert s.tombstone.event_id == s.retry.event_id
+        assert s.tombstone.version < s.retry.version
+        assert s.other.account != s.retry.account
+        assert s.other.event_id == s.retry.event_id
+    }
+}

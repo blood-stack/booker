@@ -1,0 +1,37 @@
+namespace bookercore
+
+test "An exclusive end permits one second." {
+    assert valid_span(Span { start_utc: 0, end_utc: 1 })
+}
+
+test "An event may cross the Unix epoch." {
+    assert valid_span(Span { start_utc: -1, end_utc: 1 })
+}
+
+test "An empty span is invalid." {
+    assert !valid_span(Span { start_utc: 5, end_utc: 5 })
+}
+
+test "A reversed span is invalid." {
+    assert !valid_span(Span { start_utc: 3, end_utc: 2 })
+}
+
+test "The first write has version one." {
+    assert valid_revision(Revision { expected_version: 0, version: 1 })
+}
+
+test "An update increments its expected version." {
+    assert valid_revision(Revision { expected_version: 7, version: 8 })
+}
+
+test "Version zero cannot describe a stored event." {
+    assert !valid_revision(Revision { expected_version: 0, version: 0 })
+}
+
+test "Skipping a revision is invalid." {
+    assert !valid_revision(Revision { expected_version: 1, version: 3 })
+}
+
+test "The largest expected version cannot wrap around." {
+    assert !valid_revision(Revision { expected_version: 18446744073709551615, version: 0 })
+}

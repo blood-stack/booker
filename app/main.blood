@@ -1,0 +1,41 @@
+namespace booker
+
+fn probe_terminal() -> u8 needs { terminal.HostSys, std.os.Libc, std.os.ExitCleanup } {
+    let host = terminal.Host.open_options(terminal.HostOptions { probes: false })
+    if host.status() != 0 {
+        let _ = terminal.Host.close(move host)
+        return 1u8
+    }
+    let buf: [u8; 1] = [0u8; 1]
+    let count = host.read(host.now() + 10_000_000_000u64, mut buf)
+    // The PTY probe sends ! to exercise abnormal runtime cleanup.
+    assert count != 1 || buf[0] != 33u8
+    let closed = terminal.Host.close(move host)
+    if count == 1 && buf[0] == 113u8 && closed == 0 { 0u8 } else { 1u8 }
+}
+
+pub fn main() -> u8 {
+    provide {
+        std.sys.SystemEnv, std.sys.SystemStdio, std.sys.SystemProcess, std.sys.SystemFs,
+        bookernative.Crypto, terminal.HostSys, std.os.Libc, std.os.ExitCleanup,
+    } {
+        let args = std.os.args()
+        if args.len() == 3 && args[0] == "--probe-https" { return probe_https(args[1], args[2]) ?? 1u8 }
+        if args.len() == 2 && args[0] == "--probe-snapshot" { return probe_snapshot(args[1]) ?? 1u8 }
+        if args.len() == 1 && args[0] == "--probe-crypto" {
+            return if probe_crypto() { 0u8 } else { 1u8 }
+        }
+        if args.len() == 1 && args[0] == "--probe-terminal" { return probe_terminal() }
+        let plain = args.len() == 1 && args[0] == "--plain"
+        let prefix = if plain { "" } else { "📅 " }
+        std.sys.Stdio.eprintln("${prefix}Booker bootstrap only. No calendar or sync.")
+        if args.is_empty() || plain { 0u8 } else { 2u8 }
+    }
+}
+
+test "An app caller can validate core span and revision fields." {
+    let span = bookercore.Span { start_utc: 0, end_utc: 1 }
+    let revision = bookercore.Revision { expected_version: 0, version: 1 }
+    assert bookercore.valid_span(span)
+    assert bookercore.valid_revision(revision)
+}

@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Linux PTY smoke test for Booker's pinned terminal host."""
+import os
+import pty
+import resource
+import select
+import signal
+import subprocess
+import termios
+from pathlib import Path
+
+binary = Path(__file__).resolve().parents[1] / "booker"
+resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+for action in ("q", signal.SIGINT, signal.SIGTERM, "!"):
+    master, slave = pty.openpty()
+    try:
+        before = termios.tcgetattr(slave)
+        with subprocess.Popen([binary, "--probe-terminal"], stdin=slave, stdout=slave, stderr=subprocess.PIPE) as child:
+            try:
+                # DA1 finishes host entry. Sending a signal earlier can interrupt setup.
+                output = bytearray()
+                while b"\x1b[c" not in output:
+                    if not select.select([master], [], [], 5)[0]:
+                        raise SystemExit("FAIL terminal entry timed out")
+                    output.extend(os.read(master, 4096))
+                if termios.tcgetattr(slave) == before:
+                    raise SystemExit("FAIL terminal did not enter raw mode")
+                if isinstance(action, str):
+                    os.write(master, action.encode())
+                else:
+                    child.send_signal(action)
+                code = child.wait(5)
+                if action == "!":
+                    if code == 0 or b"assert" not in child.stderr.read():
+                        raise SystemExit("FAIL missing runtime trap")
+                elif code not in ([0] if action == "q" else [-action, 128 + action]):
+                    raise SystemExit(f"FAIL unexpected exit {code}")
+                while select.select([master], [], [], 0)[0]:
+                    output.extend(os.read(master, 4096))
+                if b"\x1b[?1049h" not in output or b"\x1b[?25h" not in output or b"\x1b[?1049l" not in output:
+                    raise SystemExit("FAIL missing screen or cursor restoration")
+                if termios.tcgetattr(slave) != before:
+                    raise SystemExit("FAIL terminal settings changed")
+            finally:
+                if child.poll() is None:
+                    child.kill()
+    finally:
+        os.close(master)
+        os.close(slave)
+    name = "runtime assertion" if action == "!" else getattr(action, "name", action)
+    print(("" if os.getenv("CLI_PLAIN") == "1" else "✅ ") + f"PASS {name}")

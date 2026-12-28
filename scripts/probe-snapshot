@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Interrupt a compiled Blood snapshot write and verify authenticated recovery."""
+import base64
+import json
+import os
+import select
+import signal
+import subprocess
+import tempfile
+from pathlib import Path
+
+
+def decode(value):
+    return base64.urlsafe_b64decode(value + "==")
+
+
+def envelope(row):
+    return b"".join(decode(row[k]) for k in ("nonce", "ciphertext", "tag"))
+
+
+def check(action, expected=0):
+    result = subprocess.run([*command, action], cwd=folder, capture_output=True, timeout=5)
+    if result.returncode != expected or result.stdout or result.stderr:
+        raise SystemExit(f"FAIL {action} expected {expected}, got {result.returncode}")
+
+
+root = Path(__file__).resolve().parents[1]
+command = [root / "booker", "--probe-snapshot"]
+fixture = json.loads((root / "fixtures/crypto.json").read_text())
+old, new = envelope(fixture["live"]), envelope(fixture["tombstone"])
+with tempfile.TemporaryDirectory(dir=root) as folder:
+    snapshot = Path(folder, "snapshot")
+    snapshot.write_bytes(old)
+    snapshot.chmod(0o600)
+    Path(folder, "next").write_bytes(new)
+    Path(folder, "key").write_bytes(decode(fixture["vek"]))
+    aad = Path(folder, "aad")
+    aad.write_text(fixture["live"]["aad"])
+    Path(folder, "next-aad").write_text(fixture["tombstone"]["aad"])
+    check("verify")
+    with subprocess.Popen([*command, "stage"], cwd=folder, stdin=subprocess.PIPE, stderr=subprocess.PIPE) as child:
+        try:
+            if not select.select([child.stderr], [], [], 5)[0] or child.stderr.readline() != b"STAGED\n":
+                raise SystemExit("FAIL no durable staging signal")
+        finally:
+            child.kill()
+        if child.wait(5) != -signal.SIGKILL:
+            raise SystemExit("FAIL crash simulation")
+    if snapshot.read_bytes() != old:
+        raise SystemExit("FAIL interrupted write lost prior snapshot")
+    check("verify")
+    check("commit")
+    if snapshot.read_bytes() != new:
+        raise SystemExit("FAIL replacement mismatch")
+    if snapshot.stat().st_mode & 0o777 != 0o600 or snapshot.parent.stat().st_mode & 0o777 != 0o700:
+        raise SystemExit("FAIL snapshot permissions")
+    check("verify", 1)  # Old AAD cannot open a new revision.
+    aad.write_text(fixture["tombstone"]["aad"])
+    check("verify")
+    target = Path(folder, "target")
+    snapshot.rename(target)
+    snapshot.symlink_to(target)
+    check("commit", 1)
+    if not snapshot.is_symlink() or target.read_bytes() != new:
+        raise SystemExit("FAIL symlink or target changed")
+    snapshot.unlink()
+    target.rename(snapshot)
+    for damaged in (new[:-1], new[:-1] + bytes([new[-1] ^ 1])):
+        snapshot.write_bytes(damaged)
+        check("commit", 1)
+        if snapshot.read_bytes() != damaged:
+            raise SystemExit("FAIL corrupted bytes changed")
+print(("" if os.getenv("CLI_PLAIN") == "1" else "✅ ") + "PASS Blood durable replacement and authenticated recovery")

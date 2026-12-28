@@ -2,15 +2,41 @@
 
 Use this plan to verify the platform, freeze the protocol and deliver a local calendar across terminal and web. Start with the gate ledger. Only the coordinator can open a wave.
 
-**Status — design only.** No executable, database, account system or deployment exists. The eight original work areas below are split into smaller ownership slices. Estimates are unverified. The work table is a dependency map until every gate passes. Do not issue feature assignments before then.
+**Status — Day 0 local bootstrap verified. Feature waves closed.** No database, account system or deployment exists. The eight original work areas below are split into smaller ownership slices. Estimates are unverified. The work table is a dependency map until every gate passes. Do not issue feature assignments before then.
+
+## Day 0 work log
+
+Started from clean main at 646127d. The coordinator retains gate decisions, shared configuration, dependency locks, evidence and integration. The requested single worker assists with local bootstrap only. No feature cards, live services, provisioning or promotion. Standard OpenSSL headers were missing. After authorization for dependency downloads, the coordinator verified matching headers against the distribution index and runtime. Test the native boundary without installing OS packages.
+
+| Job | Goal | Owned files | Forbidden | Done-check | Role |
+| --- | --- | --- | --- | --- | --- |
+| booker-bootstrap | Offline scaffold and fixture probes | core/types*.blood, app/main.blood, app/contracts_tests.blood, app/crypto*.blood, app/host_probe*.blood, bookernative sources, scripts/check, scripts/build, scripts/cc, scripts/probe-*, fixtures, web/src, web/tests | Config, locks, plan, docs, vendor, feature cards, outside repos | `scripts/check core/types.blood 8`, reject raised minimum, `scripts/build`, web tests and build | Writer |
+
+- [x] Confirm baseline, dependency authority and compiler pin.
+- [x] Verify offline core, app build and terminal cleanup.
+- [x] Verify the native OpenSSL boundary and byte parity with the same fixed fixture.
+- [x] Verify web build, missing-secret response and synthetic fixture parity.
+- [x] Record remaining gates and review the scaffold diff.
+- [ ] Rerun the checks before any feature launch. Roll back by reverting the scaffold commit. No user data or live routes change.
+
+### Review and remaining gates
+
+- **G1 passed locally.** [Linux evidence](../docs/architecture.md) covers the pinned compiler, frozen packages, nine core tests, raised minimum rejection, compiled OpenSSL shim and terminal restoration. The compiled Blood probes rejected untrusted TLS, redirects, slow and oversized responses. Authenticated recovery survived a pre-rename kill and rejected damaged data and symlinks.
+- **G2 blocked.** [Public routes and CSS](../docs/vercel-subpath.md) were rechecked. The production host still returns 404 for Booker. No approved preview origin or host change exists.
+- **G3 partial.** The secret-free web build and no-store 503 checks passed. Pricing was reviewed. Isolated databases, remote variable checks and OAuth setup require separate approval.
+- **G4 local evidence.** [Fixed vectors](../docs/crypto-and-pairing.md) reproduce across Blood, Node, Chrome and mobile-emulated WebKit. Verify production integration and HTTPS mobile behavior before opening sync. No feature work is authorized by this log.
+
+The bootstrap milestone `feat(booker): verify local calendar platform and encryption gates` covers 24 Blood tests, 20 Vitest tests and six Playwright checks. Workspace lint, web lint, both builds and the native probes passed.
+
+Read [the smoke checks](../docs/smoke-tests.md) for reproduction and the [sync contract](../docs/sync-protocol.md) for conflict handling. If a check regresses, keep the affected gate closed. Do not use real data. Further work needs an approved isolated preview, credential setup and mobile HTTPS verification.
 
 ## Evidence and Day 0
 
 Record command, exit status and sanitized output in the named documents. Replace previews of expected results with observations. Keep secrets, account identifiers and machine paths out of the log.
 
 - [x] G5. Before initialization, `ls -A` exited 0 with empty output. `git status --short` exited 128 outside Git. After `git init -b main`, status was empty. Preserve this planning commit.
-- [ ] G1. `blood --version` exited 0 with `blood 0.0.25 (store vintage #e480e909)`. Pin 0.0.25. The proposed older pins are stale. `blood pkg --help` lists add and lock. Use those commands to pin dependencies, ignore pkg/ and .worktrees/, never edit vendored sources. Create workspace.blood with core and app, packages bookercore and booker, and only the G1-proven native boundary. Copy the **contract** of banger/scripts/check lines 3–10. It takes a source path and derives the sibling test path. Passing the draft's test path would double the suffix.
-- [ ] In docs/architecture.md prove a real build and round trip for each adapter. In the Blood compiler tree, std/crypto/README.md and pkg/http/README.md explicitly warn against production use. Treat this as a failed production eligibility check even if their tests pass. Prefer bookernative binding maintained OpenSSL 3 EVP/RAND through supported FFI. Add a tiny C shim only for calls Blood cannot bind safely. The system exposes libcrypto.so.3 but pkg-config did not find openssl, libcurl or sqlite3. Block if headers or verified bindings are unavailable. Never invent ABI declarations or install OS packages. Probe HTTPS using argv-only curl with default config disabled, HTTPS only, certificate checks, bounded time and size, no redirects, tokens and body via stdin, no shell or secret argv. Test a refused certificate. Probe pkg/terminal host cleanup and encrypted snapshot crash recovery. pkg/bsqlite exists but a single writer and atomic snapshot avoid a DB dependency.
+- [x] G1. `blood --version` exited 0 with `blood 0.0.25 (store vintage #e480e909)`. Pin 0.0.25. The proposed older pins are stale. `blood pkg --help` lists add and lock. Use those commands to pin dependencies, ignore pkg/ and .worktrees/, never edit vendored sources. Create workspace.blood with core and app, packages bookercore and booker, and only the G1-proven native boundary. Copy the **contract** of banger/scripts/check lines 3–10. It takes a source path and derives the sibling test path. Passing the draft's test path would double the suffix.
+- [x] In docs/architecture.md prove a real build and round trip for each adapter. In the Blood compiler tree, std/crypto/README.md and pkg/http/README.md explicitly warn against production use. Treat this as a failed production eligibility check even if their tests pass. Prefer bookernative binding maintained OpenSSL 3 EVP/RAND through supported FFI. Add a tiny C shim only for calls Blood cannot bind safely. The system exposes libcrypto.so.3 but pkg-config did not find openssl, libcurl or sqlite3. Block if headers or verified bindings are unavailable. Never invent ABI declarations or install OS packages. Probe HTTPS using argv-only curl with default config disabled, HTTPS only, certificate checks, bounded time and size, no redirects, tokens and body via stdin, no shell or secret argv. Test a refused certificate. Probe pkg/terminal host cleanup and encrypted snapshot crash recovery. pkg/bsqlite exists but a single writer and atomic snapshot avoid a DB dependency.
 - [ ] G2. [Site source](https://github.com/blood-stack/bloodstack-site/blob/b3626ddcbf3834dc17a5ac8540057d36e6d6a6c9/vercel.json) serves static plans/prototype with Brightwick rewrites. There is no Next host config to edit. [Live CSS](https://bloodstack.dev/style.css) matched style.css lines 1–9. In docs/vercel-subpath.md record a fresh comparison, preview routes, redirects, asset probes and destination. See routing below.
 - [ ] G3. Choose [Neon via Marketplace](https://vercel.com/marketplace/neon) for SQL transactions and rate limits. Turso requires a different SQL concurrency design. Supabase bundles auth but adds a second account model. Skip Redis and do not rely on stated free quotas. Confirm current cost before provisioning. Use isolated preview and production databases, server-only DATABASE_URL and GitHub OAuth credentials. Verify variable names without printing values. Run serve-web --init in web/, pin Next App Router, TypeScript, pnpm, Vitest and Playwright, commit the lockfile. Run pnpm build without secrets and verify missing runtime secrets fail closed. Record evidence in docs/architecture.md.
 - [ ] G4. Node v22.15.0 generated an X25519 key. This alone proves no interoperability. Freeze fixtures/crypto.json and docs/crypto-and-pairing.md using synthetic fixed keys, salts, nonces, AAD, UTF-8 bytes, ciphertext, tag and wrapped key. Prove exact bytes and reciprocal decrypt in Node, Chrome, mobile WebKit and Blood using production adapters. Reject altered identity, version, tag, nonce length, malformed keys and all-zero shared secret. Block unsupported clients. Never downgrade. No sync implementation before this passes.
@@ -219,4 +245,4 @@ Prepared, not run. A normal calendar change must stay inside its row. Missing fi
 The original combined unrelated files, assumed an older compiler and a Next host, and passed test paths to a source-based runner. A minimal wording edit leaves shared writes. The selected split isolates ownership, adds negative tests and separates publication from worker authority. No extra product features or model comparison claims.
 
 ### Residual Risks
-No adapter, credential wiring, interoperability, browser support or deployment has passed yet. Shared-origin trust and local key storage require explicit review before using real data. If a gate fails, keep that wave closed and update this ledger.
+The local probes above verify common synthetic bytes and host capabilities. Credential wiring, deployment, physical mobile behavior and production recovery remain unverified. Shared-origin trust and local key storage require explicit review before using real data. If a gate fails, keep that wave closed and update this ledger.

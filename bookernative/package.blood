@@ -1,0 +1,11 @@
+Package {
+    name: "bookernative"
+    caps: []
+    ffi: Ffi {
+        symbols: ["booker_random", "booker_pbkdf2", "booker_seal", "booker_open", "booker_pair_key"]
+        linux: Link {
+            c_sources: ["crypto.c"]
+            libs: ["crypto"]
+        }
+    }
+}

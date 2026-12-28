@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+prefix="$root/pkg/openssl"
+if [[ -d "$prefix/usr/include" ]]; then
+    set -- -I"$prefix/usr/include" -I"$prefix/usr/include/x86_64-linux-gnu" -L"$prefix/lib" "$@"
+fi
+exec "${BOOKER_CC:-clang-19}" "$@"

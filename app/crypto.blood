@@ -1,0 +1,22 @@
+namespace booker
+
+/// The wire payload is ciphertext followed by a 16-byte GCM tag.
+fn seal_bytes(key: [u8], nonce: [u8], aad: [u8], plaintext: [u8], mut out: [u8]) -> bool needs { bookernative.Crypto } {
+    bookernative.Crypto.seal(key, nonce, aad, plaintext, mut out) == 1
+}
+
+fn open_bytes(key: [u8], nonce: [u8], aad: [u8], ciphertext: [u8], mut out: [u8]) -> bool needs { bookernative.Crypto } {
+    bookernative.Crypto.open(key, nonce, aad, ciphertext, mut out) == 1
+}
+
+fn probe_crypto() -> bool needs { bookernative.Crypto } {
+    let key = [0u8; 32]
+    let nonce = [0u8; 12]
+    let sealed = [0u8; 18]
+    let plain = [0u8; 2]
+    bookernative.Crypto.random(mut key) == 1 &&
+        bookernative.Crypto.random(mut nonce) == 1 &&
+        seal_bytes(key, nonce, b"probe", b"ok", mut sealed) &&
+        open_bytes(key, nonce, b"probe", sealed, mut plain) &&
+        std.bytes.eq(plain, b"ok")
+}

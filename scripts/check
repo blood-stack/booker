@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export BLOOD_OFFLINE=1 BLOOD_CC="${BLOOD_CC:-$PWD/scripts/cc}"
+icon="🧪 "
+[[ ${CLI_PLAIN:-} != 1 ]] || icon=""
+usage() { echo "usage: scripts/check FILE.blood MIN_TESTS [--details]"; }
+case ${1:-} in -h|--help) usage; exit 0 ;; esac
+[[ $# == 2 || ( $# == 3 && $3 == --details ) ]] && [[ $1 == *.blood && $2 =~ ^[0-9]+$ ]] || { usage >&2; exit 2; }
+file=$1 min=$2 tests="${1%.blood}_tests.blood" details=${3:-}
+fail() { echo "FAIL $file: $1" >&2; exit 1; }
+[[ -f $file && -f $tests ]] || fail "need $file and $tests"
+run() {
+    echo "${icon}$*" >&2
+    if ! out=$(timeout 300 blood "$@" --frozen 2>&1); then
+        [[ -z $details ]] || echo "$out" >&2
+        fail "blood $1 failed, rerun with --details"
+    fi
+    [[ -z $details ]] || echo "$out" >&2
+}
+run check core app
+run lint "$file"
+run test "$tests"
+summary=$(tail -n1 <<<"$out")
+[[ $summary =~ ^ok\ listed=.*passed=([0-9]+)\ failed=0\ skipped=0\ refused=0(\ cached=[0-9]+)?$ ]] || fail "incomplete test run"
+passed=${BASH_REMATCH[1]}
+[ "$passed" -ge "$min" ] || fail "$passed tests passed, need $min"
+echo "PASS $file $passed tests"

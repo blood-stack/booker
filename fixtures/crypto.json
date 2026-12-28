@@ -1,0 +1,65 @@
+{
+  "account": "00000000-0000-4000-8000-000000000001",
+  "id": "00000000-0000-4000-8000-000000000002",
+  "pairing": "00000000-0000-4000-8000-000000000003",
+  "passphrase": "synthetic café 📅",
+  "vek": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA",
+  "salt": "MDEyMzQ1Njc4OTo7PD0-Pw",
+  "iterations": 600000,
+  "device": {
+    "crv": "X25519",
+    "d": "8ESvFNwDnEgIQLWdG4cdWwa0Vf_L3yjZVOjzd1mJtlY",
+    "x": "Mx9gew_yxKO7jM0nyjyxvJ5RAFldC1uSwqlYTWzvzRc",
+    "kty": "OKP"
+  },
+  "browser": {
+    "crv": "X25519",
+    "d": "YDuIY4hamWheq8Gk79QmHPAm7sDHjcESGpOVg1CVUk4",
+    "x": "-Hi5K-RUr0FLA33i6ZVhTBJIQGfjT3pdlvIgty_iqGw",
+    "kty": "OKP"
+  },
+  "pairSalt": "UFFSU1RVVldYWVpbXF1eX2BhYmNkZWZnaGlqa2xtbm8",
+  "event": {
+    "all_day": false,
+    "attendees": [],
+    "calendar_id": "00000000-0000-4000-8000-000000000004",
+    "color": "#ea2a43",
+    "description": "",
+    "end_utc": 3600,
+    "location": "",
+    "notes": "",
+    "reminders": [],
+    "start_utc": 0,
+    "title": "Réunion 📅",
+    "tzid": "UTC",
+    "url": ""
+  },
+  "vault": {
+    "aad": "",
+    "nonce": "cHFyc3R1dnd4eXp7",
+    "plaintext": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA",
+    "ciphertext": "A2EEAQE6_nFkBufOfQkqjSP68Aa_yk7ZuAU1GuQxxGM",
+    "tag": "D793GKx_P4VQ0_iUFu-mjA"
+  },
+  "live": {
+    "aad": "[\"booker.event.v1\",\"00000000-0000-4000-8000-000000000001\",\"00000000-0000-4000-8000-000000000002\",1,false]",
+    "nonce": "gIGCg4SFhoeIiYqL",
+    "plaintext": "eyJhbGxfZGF5IjpmYWxzZSwiYXR0ZW5kZWVzIjpbXSwiY2FsZW5kYXJfaWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDQiLCJjb2xvciI6IiNlYTJhNDMiLCJkZXNjcmlwdGlvbiI6IiIsImVuZF91dGMiOjM2MDAsImxvY2F0aW9uIjoiIiwibm90ZXMiOiIiLCJyZW1pbmRlcnMiOltdLCJzdGFydF91dGMiOjAsInRpdGxlIjoiUsOpdW5pb24g8J-ThSIsInR6aWQiOiJVVEMiLCJ1cmwiOiIifQ",
+    "ciphertext": "l_Q3kYy_r9FaZcZcHahfimWqHHdM85YNNoZKOyLpRq5kPaVeBGT9zo2F727iJ0oWTubNNEzCmFm7Nea1XLHFTgqNFOZiWMomKqIab7111VtiX5GYyRbD9z7PWMnDmeeVIW5aE-G-HyApo8Cm6bEmw8qMuGJPx5OJX1YmaYbt8SHi_RLZ6DBag7dO1ezSR7dlcKx6XldkgHtfKinsWoIoABAy-h9hwMSlWoUMXI88csmNyR8C1MJzUk29VqbuEHM9yBfI10diglIKJvG82WbOQSed_fL20nmQ3DP0L_o-3K08cS2EXm3IXNMmPw",
+    "tag": "56GcUBh67lWTJGsLpC92Tw"
+  },
+  "tombstone": {
+    "aad": "[\"booker.event.v1\",\"00000000-0000-4000-8000-000000000001\",\"00000000-0000-4000-8000-000000000002\",2,true]",
+    "nonce": "kJGSk5SVlpeYmZqb",
+    "plaintext": "",
+    "ciphertext": "",
+    "tag": "D1miIh6tZzExYS9_wF37Pw"
+  },
+  "pair": {
+    "aad": "[\"booker.pair.v1\",\"00000000-0000-4000-8000-000000000001\",\"00000000-0000-4000-8000-000000000003\",\"Mx9gew_yxKO7jM0nyjyxvJ5RAFldC1uSwqlYTWzvzRc\",\"-Hi5K-RUr0FLA33i6ZVhTBJIQGfjT3pdlvIgty_iqGw\"]",
+    "nonce": "oKGio6Slpqeoqaqr",
+    "plaintext": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA",
+    "ciphertext": "LZRkiTn0lV8rwLkbEjese15brWDw64tgDx1zBs0Kdgs",
+    "tag": "DjREr24gDYEf3l7CM7_RKg"
+  }
+}

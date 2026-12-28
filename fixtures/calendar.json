@@ -1,0 +1,10 @@
+{
+  "first": {
+    "start_utc": 0,
+    "end_utc": 3600
+  },
+  "next": {
+    "start_utc": 3600,
+    "end_utc": 7200
+  }
+}

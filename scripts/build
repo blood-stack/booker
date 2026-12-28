@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export BLOOD_OFFLINE=1 BLOOD_CC="${BLOOD_CC:-$PWD/scripts/cc}"
+icon="🔧 "
+[[ ${CLI_PLAIN:-} != 1 ]] || icon=""
+echo "${icon}Building Booker bootstrap..." >&2
+if ! out=$(blood build booker.main --frozen -o booker 2>&1); then
+    [[ ${1:-} != --details ]] || echo "$out" >&2
+    echo "Build failed. Rerun scripts/build --details." >&2
+    exit 1
+fi
+[[ ${1:-} != --details ]] || echo "$out" >&2
+echo "PASS ./booker"

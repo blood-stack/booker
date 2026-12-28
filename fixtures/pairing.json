@@ -1,0 +1,7 @@
+{
+  "account": "00000000-0000-4000-8000-000000000001",
+  "device_pubkey": "Mx9gew_yxKO7jM0nyjyxvJ5RAFldC1uSwqlYTWzvzRc",
+  "interval": 5,
+  "expires_in": 300,
+  "user_code": "ABCD-2345"
+}

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export BLOOD_NO_VERDICT_CACHE=1
+scripts/check app/crypto.blood 11 "$@"
+scripts/build "$@"
+./booker --probe-crypto
+echo "PASS OpenSSL random key and authenticated round trip"

@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Ubuntu 24.04 amd64 fallback. Extract headers only, never install a system package.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+icon="🔧 "
+[[ ${CLI_PLAIN:-} != 1 ]] || icon=""
+if [[ -f /usr/include/openssl/evp.h ]] && pkg-config --exists 'openssl >= 3'; then
+    echo "${icon}Using system OpenSSL development files."
+    exit 0
+fi
+runtime=/usr/lib/x86_64-linux-gnu/libcrypto.so.3
+version=$(dpkg-query -W -f='${Version}' libssl3t64:amd64)
+if [[ -e pkg/openssl ]]; then
+    if [[ -f pkg/openssl/usr/include/openssl/evp.h && -e pkg/openssl/lib/libcrypto.so &&
+          $(cat pkg/openssl/version 2>/dev/null) == "$version" ]]; then
+        echo "${icon}OpenSSL headers ready ($version)."
+        exit 0
+    fi
+    echo "Move the old pkg/openssl aside before preparing new headers." >&2
+    exit 1
+fi
+metadata=$(apt-cache show "libssl-dev:amd64=$version")
+path=$(awk '/^Filename: / {print $2;exit}' <<<"$metadata")
+hash=$(awk '/^SHA256: / {print $2;exit}' <<<"$metadata")
+[[ -f $runtime && $path == pool/main/o/openssl/libssl-dev_*_amd64.deb && $hash =~ ^[0-9a-f]{64}$ ]] || {
+    echo "No matching OpenSSL headers in the local Ubuntu package index." >&2
+    exit 1
+}
+mkdir -p pkg
+tmp=$(mktemp -d pkg/.headers.XXXXXXXX)
+trap 'rm -rf -- "$tmp"' EXIT
+echo "${icon}Fetching OpenSSL headers ($version)..." >&2
+curl -qfsS --proto '=https' --max-time 30 --max-filesize 10000000 \
+    "https://security.ubuntu.com/ubuntu/$path" -o "$tmp/dev.deb"
+echo "$hash  $tmp/dev.deb" | sha256sum -c --status || { echo "OpenSSL package digest mismatch." >&2; exit 1; }
+mkdir -p "$tmp/openssl/lib"
+dpkg-deb --fsys-tarfile "$tmp/dev.deb" | tar -x -C "$tmp/openssl" ./usr/include
+ln -s "$runtime" "$tmp/openssl/lib/libcrypto.so"
+echo "$version" > "$tmp/openssl/version"
+mv -T "$tmp/openssl" pkg/openssl
+echo "${icon}Verified OpenSSL headers ready ($version)."
